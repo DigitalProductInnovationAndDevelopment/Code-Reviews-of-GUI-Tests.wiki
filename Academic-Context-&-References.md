@@ -205,14 +205,3 @@ Through stakeholder interviews and literature review, we identified:
    - Flakiness detection
    - Resource usage optimization
 
-### Research Questions
-
-1. How does visual context impact review quality for different types of GUI tests?
-2. What is the optimal amount of visual information to prevent cognitive overload?
-3. How can we automatically identify the most relevant screenshots for review?
-4. What metrics best predict GUI test maintainability?
-
-
----
-
-*This project represents the intersection of academic research and practical software engineering, demonstrating how theoretical insights can be transformed into tools that improve developer productivity and software quality.*
