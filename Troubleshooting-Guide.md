@@ -2,15 +2,6 @@
 
 This guide helps resolve common issues with the GUI-Based Testing Code Review action.
 
-## Table of Contents
-
-- [[Common Issues](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#common-issues)](#common-issues)
-- [[Error Messages](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#error-messages)](#error-messages)
-- [[Performance Issues](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#performance-issues)](#performance-issues)
-- [[Integration Problems](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#integration-problems)](#integration-problems)
-- [[Debug Techniques](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#debug-techniques)](#debug-techniques)
-- [[FAQ](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#faq)](#faq)
-
 ## Common Issues
 
 ### 1. No PR Comment Appears
