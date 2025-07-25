@@ -4,15 +4,14 @@ This page provides a complete reference for all inputs and outputs of the GUI-Ba
 
 ## Table of Contents
 
-- [[Inputs](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#inputs)](#inputs)
-  - [[Core Inputs](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#core-inputs)](#core-inputs)
-  - [[Mode Control](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#mode-control)](#mode-control)
-  - [[Feature Toggles](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#feature-toggles)](#feature-toggles)
-  - [[Advanced Options](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#advanced-options)](#advanced-options)
-- [[Outputs](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#outputs)](#outputs)
-- [[Environment Variables](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#environment-variables)](#environment-variables)
-- [[Default Behaviors](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#default-behaviors)](#default-behaviors)
-
+- [Inputs]
+  - [Core Inputs]
+  - [Mode Control]
+  - [Feature Toggles]
+  - [Advanced Options]s
+- [Outputs]
+- [Environment Variables]
+- [Default Behaviors]
 ## Inputs
 
 ### Core Inputs
