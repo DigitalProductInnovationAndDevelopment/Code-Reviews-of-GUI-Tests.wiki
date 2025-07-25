@@ -4,12 +4,12 @@ This guide explains the internal architecture and workflow of the GUI-Based Test
 
 ## Table of Contents
 
-- [[System Overview](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#system-overview)](#system-overview)
-- [[Component Architecture](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#component-architecture)](#component-architecture)
-- [[Execution Flow](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#execution-flow)](#execution-flow)
-- [[File Structure](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#file-structure)](#file-structure)
-- [[Data Flow](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#data-flow)](#data-flow)
-- [[Extension Points](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#extension-points)](#extension-points)
+- [System Overview]
+- [Component Architecture]
+- [Execution Flow]
+- [File Structure]
+- [Data Flow]
+- [Extension Points]
 
 ## System Overview
 
