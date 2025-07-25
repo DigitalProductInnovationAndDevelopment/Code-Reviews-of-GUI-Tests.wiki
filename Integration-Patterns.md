@@ -4,11 +4,11 @@ This guide shows various ways to integrate the GUI-Based Testing Code Review act
 
 ## Table of Contents
 
-- [[Basic Patterns](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#basic-patterns)](#basic-patterns)
-- [[Advanced Patterns](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#advanced-patterns)](#advanced-patterns)
-- [[Framework Integration](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#framework-integration)](#framework-integration)
-- [[Performance Optimization](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#performance-optimization)](#performance-optimization)
-- [[Enterprise Patterns](https://claude.ai/chat/a91c2083-525c-460e-a45b-8019e3329882#enterprise-patterns)](#enterprise-patterns)
+- [Basic Patterns]
+- [Advanced Patterns]
+- [Framework Integration]
+- [Performance Optimization]
+- [Enterprise Patterns]
 
 ## Basic Patterns
 
