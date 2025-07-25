@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Playwright](https://img.shields.io/badge/Playwright-Ready-45ba4b?logo=playwright)](https://playwright.dev/)
 
-![Dashboard preview](demo-dashboard.png)
+![Dashboard preview](https://raw.githubusercontent.com/DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests/main/demo-dashboard.png)
 
 ## ✨ What This Does
 
@@ -149,7 +149,7 @@ This project was developed for the Digital Product Innovation and Development Se
 [📚 **Full Academic Context & References →**](https://github.com/DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests/wiki/Academic-Context-&-References)
 
 ## 📄 License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License.
 
 ## 🙏 Acknowledgments
 
