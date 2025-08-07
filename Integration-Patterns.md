@@ -1,5 +1,3 @@
-# Integration Patterns
-
 This guide shows various ways to integrate the GUI-Based Testing Code Review action with your existing CI/CD pipelines.
 
 ## Basic Patterns
