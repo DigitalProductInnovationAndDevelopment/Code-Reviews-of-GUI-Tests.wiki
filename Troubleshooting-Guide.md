@@ -2,8 +2,6 @@
 
 This comprehensive guide assists in resolving common issues encountered with the GUI-Based Testing Code Review GitHub Action. The guide provides systematic approaches to diagnosing and resolving problems, ensuring smooth integration and operation within your CI/CD pipeline.
 
-## Table of Contents
-
 ## Common Issues
 
 ### 1. No PR Comment Appears
