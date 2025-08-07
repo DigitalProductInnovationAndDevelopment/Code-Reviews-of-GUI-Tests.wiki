@@ -1,5 +1,3 @@
-# Academic Context & References
-
 This page provides the academic background, research context, and references for the GUI-Based Testing Code Review GitHub Action project.
 
 ## Project Origin
