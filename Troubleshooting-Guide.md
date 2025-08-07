@@ -1,137 +1,181 @@
 # Troubleshooting Guide
 
-This guide helps resolve common issues with the GUI-Based Testing Code Review action.
+This comprehensive guide assists in resolving common issues encountered with the GUI-Based Testing Code Review GitHub Action. The guide provides systematic approaches to diagnosing and resolving problems, ensuring smooth integration and operation within your CI/CD pipeline.
+
+## Table of Contents
 
 ## Common Issues
 
 ### 1. No PR Comment Appears
 
-**Symptoms:**
-- Action succeeds but no comment on PR
-- Dashboard generates but no summary
+This issue manifests when the action executes successfully but no summary comment appears on the pull request. This typically indicates permission or context problems rather than action failures.
 
-**Solutions:**
+**Symptoms:**
+The action completes without errors, the dashboard generates successfully, but no comment appears on the pull request interface.
+
+**Root Causes and Solutions:**
+
+The most common cause involves missing permissions in the workflow configuration. Ensure your workflow includes the necessary permission grants:
 
 ```yaml
-# Check permissions
 permissions:
-  pull-requests: write  # Required for comments
+  pull-requests: write  # Required for commenting on PRs
+  contents: read        # Required for repository access
+```
 
-# Verify PR context
+Verify the workflow is triggered in the correct context by adding diagnostic output:
+
+```yaml
 - name: Debug PR context
   run: |
     echo "Event: ${{ github.event_name }}"
     echo "PR Number: ${{ github.event.pull_request.number }}"
-
-# Ensure token has access
-with:
-  github-token: ${{ secrets.GITHUB_TOKEN }}  # or PAT
+    echo "Has PR context: ${{ github.event.pull_request != null }}"
 ```
 
-**Common Causes:**
-- Missing `pull-requests: write` permission
-- Running on `push` instead of `pull_request` event
-- Token lacks required scopes
-- PR comes from a fork (limited permissions)
+For workflows triggered by pull requests from forks, GitHub applies restricted permissions by default. Consider using `pull_request_target` carefully with appropriate security measures, or implement a two-phase workflow using `workflow_run` for commenting.
+
+Ensure the GitHub token has appropriate access:
+
+```yaml
+with:
+  github-token: ${{ secrets.GITHUB_TOKEN }}  # Default token
+  # Or use a Personal Access Token for enhanced permissions
+  github-token: ${{ secrets.PAT_WITH_PR_WRITE }}
+```
 
 ### 2. Visual Comparison Not Working
 
-**Symptoms:**
-- Only PR results shown
-- No main branch comparison
-- "Main branch checkout failed" error
+Visual comparison failures prevent the action from showing differences between the pull request and main branch, limiting regression detection capabilities.
 
-**Solutions:**
+**Symptoms:**
+Only pull request results appear in the dashboard, no main branch comparison section is visible, or error messages indicate "Main branch checkout failed."
+
+**Primary Solutions:**
+
+The most critical requirement for visual comparison is ensuring full repository history is available:
 
 ```yaml
-# 1. Enable fetch-depth
 - uses: actions/checkout@v4
   with:
-    fetch-depth: 0  # REQUIRED for comparison
-
-# 2. Verify main branch name
-with:
-  main-branch: 'master'  # If not using 'main'
-
-# 3. Check key test file exists
-with:
-  key-test-file: 'tests/smoke.spec.ts'  # Must exist on main
+    fetch-depth: 0  # Essential for accessing main branch history
 ```
 
-**Debug Steps:**
-```bash
-# Add debug step
-- name: Debug branches
+Verify the main branch name matches your repository configuration:
+
+```yaml
+with:
+  main-branch: 'master'  # Adjust if not using 'main'
+  # Common alternatives: 'develop', 'trunk', 'release'
+```
+
+Ensure the key test file exists on both branches:
+
+```yaml
+with:
+  key-test-file: 'tests/smoke.spec.ts'  # Must exist on main branch
+```
+
+Add diagnostic steps to understand branch availability:
+
+```yaml
+- name: Debug branch availability
   run: |
+    echo "Available branches:"
     git branch -a
+    echo "Recent commits:"
     git log --oneline -10
+    echo "Test directory contents:"
     ls -la tests/
 ```
 
 ### 3. Dashboard Not Deploying to Pages
 
-**Symptoms:**
-- "Error: No artifacts named github-pages found"
-- Pages URL not available
-- 404 on dashboard link
+GitHub Pages deployment failures prevent external access to the interactive dashboard, limiting stakeholder visibility.
 
-**Solutions:**
+**Symptoms:**
+Error messages stating "No artifacts named github-pages found", the Pages URL returns 404 errors, or deployment appears successful but no content is accessible.
+
+**Configuration Requirements:**
+
+First, enable GitHub Pages in your repository settings. Navigate to Settings → Pages → Source and select "GitHub Actions" as the deployment source.
+
+Add the required permissions to your workflow:
 
 ```yaml
-# 1. Enable GitHub Pages in repo settings
-# Settings → Pages → Source: GitHub Actions
-
-# 2. Add required permissions
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  pages: write      # Required for Pages deployment
+  id-token: write   # Required for OIDC authentication
+```
 
-# 3. Add environment
+Configure the deployment environment:
+
+```yaml
 environment:
   name: github-pages
   url: ${{ steps.review.outputs.dashboard-url }}
+```
 
-# 4. Ensure Pages is enabled
+Ensure Pages deployment is explicitly enabled:
+
+```yaml
 with:
-  enable-github-pages: 'true'  # Default, but check
+  enable-github-pages: 'true'  # Default, but verify
 ```
 
 ### 4. Playwright Tests Not Found
 
-**Symptoms:**
-- "No tests found"
-- 0 tests executed
-- Empty test results
+Test discovery failures prevent the action from executing any tests, resulting in empty dashboards and missing metrics.
 
-**Solutions:**
+**Symptoms:**
+Console output shows "No tests found", test execution reports 0 tests, or the dashboard displays empty results.
+
+**Resolution Steps:**
+
+Verify your test file pattern matches your project structure:
 
 ```yaml
-# 1. Check test file pattern
 with:
-  test-files: 'e2e/**/*.spec.ts'  # Adjust to your structure
+  test-files: 'e2e/**/*.spec.ts'  # Adjust to match your structure
+  # Common patterns:
+  # test-files: 'tests'           # Default directory
+  # test-files: 'src/**/*.test.ts' # Co-located tests
+```
 
-# 2. Verify playwright.config.js
-testDir: './tests',  # Must match your structure
+Ensure your Playwright configuration aligns with the specified pattern:
 
-# 3. Debug test discovery
-- name: Debug tests
+```javascript
+// playwright.config.js
+export default {
+  testDir: './tests',  // Must contain actual test files
+  testMatch: '**/*.spec.ts'  // Pattern for test discovery
+}
+```
+
+Add debugging to understand test discovery:
+
+```yaml
+- name: Debug test discovery
   run: |
-    find . -name "*.spec.ts" -o -name "*.spec.js"
+    echo "Finding test files:"
+    find . -name "*.spec.ts" -o -name "*.spec.js" -o -name "*.test.ts"
+    echo "Playwright test list:"
     npx playwright test --list
 ```
 
 ### 5. ESLint/Prettier Not Running
 
+Linting failures prevent code quality feedback, reducing the value of the review process.
+
 **Symptoms:**
-- No lint results in dashboard
-- Reviewdog comments missing
-- "ESLint not found" errors
+No lint results appear in the dashboard, reviewdog comments are missing from the pull request, or "ESLint not found" errors appear in logs.
 
-**Solutions:**
+**Dependency Requirements:**
 
-```bash
-# 1. Ensure dependencies installed
+Ensure all required dependencies are specified in your package.json:
+
+```json
 {
   "devDependencies": {
     "eslint": "^8.0.0",
@@ -140,24 +184,40 @@ testDir: './tests',  # Must match your structure
     "@typescript-eslint/eslint-plugin": "^8.35.0"
   }
 }
+```
 
-# 2. Check config files exist
-.eslintrc.json or eslint.config.js
-.prettierrc or prettier.config.js
+Verify configuration files exist in your repository root:
 
-# 3. Force lint execution
+```bash
+# ESLint configuration (one of):
+.eslintrc.json
+.eslintrc.js
+eslint.config.js
+eslint.config.mjs
+
+# Prettier configuration (one of):
+.prettierrc
+.prettierrc.json
+prettier.config.js
+```
+
+Force lint execution when debugging:
+
+```yaml
 with:
   mode: 'full'
-  enable-lint: 'true'
+  enable-lint: 'true'  # Explicitly enable
 ```
 
 ## Error Messages
 
 ### "Cannot find module 'marked'"
 
-**Cause:** Dashboard generation dependency missing
+This error indicates a missing dependency required for dashboard generation.
 
-**Fix:**
+**Cause:** The marked library is required for Markdown processing but is not installed.
+
+**Solution:**
 ```yaml
 with:
   extra-npm-dependencies: 'marked@15.0.12'
@@ -165,232 +225,419 @@ with:
 
 ### "reviewdog: command not found"
 
-**Cause:** Running outside GitHub Actions environment
+This message appears when running the action locally or in non-GitHub environments.
 
-**Fix:** This is normal in local testing. Reviewdog only works in GitHub Actions.
+**Cause:** Reviewdog is only available in GitHub Actions environments.
+
+**Resolution:** This is expected behavior outside GitHub Actions. The action will continue without reviewdog integration. In GitHub Actions, reviewdog is automatically installed.
 
 ### "Artifact not found: playwright-summary-pr.json"
 
-**Cause:** Test phase failed or was skipped
+This error occurs when the dashboard generator cannot find expected test results.
 
-**Fix:**
+**Cause:** The test phase failed, was skipped, or generated artifacts in an unexpected location.
+
+**Solution:**
 ```yaml
-# Ensure tests run even if lint fails
+# Allow dashboard generation even if tests fail
 - uses: DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests@v1
-  continue-on-error: true  # Let dashboard generate anyway
+  continue-on-error: true  # Dashboard generates regardless
 ```
 
 ### "ENOSPC: System limit for number of file watchers reached"
 
-**Cause:** Linux file watcher limit
+This Linux-specific error occurs when the system file watcher limit is exceeded.
 
-**Fix:**
+**Cause:** Default Linux file watcher limits are insufficient for large projects.
+
+**Solution:**
 ```yaml
-# Increase watchers limit
-- name: Increase watchers
-  run: echo fs.inotify.max_user_watches=524288 | sudo tee -a /etc/sysctl.conf && sudo sysctl -p
+- name: Increase file watcher limit
+  run: |
+    echo fs.inotify.max_user_watches=524288 | sudo tee -a /etc/sysctl.conf
+    sudo sysctl -p
 ```
 
 ## Performance Issues
 
 ### Slow Test Execution
 
-**Solutions:**
+Test execution performance impacts overall CI/CD pipeline efficiency. Several optimization strategies can significantly improve execution time.
 
-1. **Enable Caching:**
+**Caching Strategies:**
+
+Implement comprehensive caching to avoid redundant downloads:
+
 ```yaml
 - uses: actions/setup-node@v4
   with:
-    cache: 'npm'
+    node-version: '18'
+    cache: 'npm'  # Caches node_modules
+
+- name: Get Playwright Version
+  id: playwright-version
+  run: |
+    echo "version=$(npm ls @playwright/test --json | jq -r '.dependencies["@playwright/test"].version')" >> $GITHUB_OUTPUT
 
 - name: Cache Playwright Browsers
   uses: actions/cache@v3
   with:
     path: ~/.cache/ms-playwright
-    key: ${{ runner.os }}-playwright-${{ hashFiles('**/package-lock.json') }}
+    key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
+    restore-keys: |
+      ${{ runner.os }}-playwright-
 ```
 
-2. **Run Tests in Parallel:**
-```yaml
-# In playwright.config.js
-workers: process.env.CI ? 2 : undefined,
+**Parallel Execution:**
+
+Configure Playwright for optimal parallel execution:
+
+```javascript
+// playwright.config.js
+export default {
+  workers: process.env.CI ? 2 : undefined,  // Adjust based on runner capacity
+  fullyParallel: true,  // Enable parallel test execution
+}
 ```
 
-3. **Use Larger Runners:**
+**Runner Optimization:**
+
+Utilize larger GitHub-hosted runners for resource-intensive suites:
+
 ```yaml
-runs-on: ubuntu-latest-4-cores  # or self-hosted
+runs-on: ubuntu-latest-4-cores  # 4-core runner
+# Available options:
+# ubuntu-latest-2-cores (default)
+# ubuntu-latest-4-cores
+# ubuntu-latest-8-cores
+# ubuntu-latest-16-cores
 ```
 
 ### Dashboard Generation Timeout
 
-**Cause:** Large test suites generating huge flowcharts
+Large test suites can cause dashboard generation to exceed time limits.
+
+**Causes:** Excessive flowchart complexity or large numbers of test results.
 
 **Solutions:**
-```yaml
-# 1. Increase timeout
-- uses: DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests@v1
-  timeout-minutes: 30
 
-# 2. Limit flowchart size
-# Modify generate-flowchart.js to limit nodes
+Increase the action timeout:
+
+```yaml
+- uses: DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests@v1
+  timeout-minutes: 30  # Default is typically 6 minutes
 ```
+
+For extremely large test suites, consider splitting into multiple jobs or limiting flowchart generation scope by modifying the generate-flowchart.js script.
 
 ### Out of Memory Errors
 
-**Symptoms:** "JavaScript heap out of memory"
+Memory exhaustion occurs when processing large test results or generating complex visualizations.
 
-**Fix:**
+**Symptoms:** "JavaScript heap out of memory" errors in action logs.
+
+**Solution:**
+
+Increase Node.js memory allocation:
+
 ```yaml
-- name: Increase Node memory
+- name: Configure Node.js memory
   run: echo "NODE_OPTIONS=--max-old-space-size=4096" >> $GITHUB_ENV
+
+- uses: DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests@v1
+  # Action now runs with 4GB heap allocation
 ```
 
 ## Integration Problems
 
 ### Fork PR Limitations
 
-**Issue:** PRs from forks have limited permissions
+Pull requests from forks operate with restricted permissions for security reasons, limiting certain features.
 
-**Workaround:**
+**Issue:** Fork PRs cannot post comments or access secrets by default.
+
+**Secure Workaround Using workflow_run:**
+
 ```yaml
-# Use pull_request_target (carefully!)
+# .github/workflows/test.yml
+name: Tests
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize]
 
-# Or use two workflows
-# 1. Test workflow (pull_request)
-# 2. Comment workflow (workflow_run)
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests@v1
+        with:
+          mode: 'test-only'
+          enable-pr-comments: 'false'  # Disable in restricted context
+
+# .github/workflows/comment.yml
+name: Post Results
+on:
+  workflow_run:
+    workflows: ["Tests"]
+    types: [completed]
+
+jobs:
+  comment:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      # Download and post results with full permissions
 ```
 
 ### Monorepo Issues
 
-**Problem:** Multiple package.json files
+Monorepos present unique challenges with multiple package.json files and test suites.
+
+**Problem:** The action doesn't know which package to test or install dependencies from.
 
 **Solution:**
+
+Configure separate jobs for each package:
+
 ```yaml
-# Run from specific directory
-- uses: DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests@v1
-  with:
-    working-directory: packages/web
+strategy:
+  matrix:
+    package: [web, api, mobile]
+
+steps:
+  - uses: actions/checkout@v4
+  
+  - name: Setup package
+    working-directory: packages/${{ matrix.package }}
+    run: npm ci
+  
+  - uses: DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests@v1
+    with:
+      test-files: 'packages/${{ matrix.package }}/tests'
+      playwright-config: 'packages/${{ matrix.package }}/playwright.config.js'
 ```
 
 ### Custom Reporters Conflict
 
-**Issue:** Custom Playwright reporters interfere
+Custom Playwright reporters may interfere with the action's JSON reporter requirement.
 
-**Fix:**
+**Issue:** The action requires JSON output but custom reporters override this.
+
+**Solution:**
+
+Configure conditional reporters based on environment:
+
 ```javascript
 // playwright.config.js
-reporter: process.env.CI ? [
-  ['json', { outputFile: 'playwright-metrics.json' }],
-  ['html', { outputFolder: 'playwright-report' }]
-] : 'list'
+export default {
+  reporter: process.env.CI ? [
+    ['json', { outputFile: 'playwright-metrics.json' }],  // Required
+    ['html', { outputFolder: 'playwright-report' }],      // Optional
+    ['./custom-reporter.js']                              // Custom
+  ] : 'list'  // Local development reporter
+}
 ```
 
 ## Debug Techniques
 
 ### Enable Verbose Logging
 
+Comprehensive logging aids in identifying root causes of failures:
+
 ```yaml
 env:
-  ACTIONS_STEP_DEBUG: true
-  DEBUG: 'pw:*'  # Playwright debug
+  ACTIONS_STEP_DEBUG: true    # GitHub Actions debug
+  DEBUG: 'pw:*'               # Playwright debug
+  NODE_ENV: 'development'     # Node.js verbose mode
   
 - name: Debug environment
   run: |
-    echo "=== Environment ==="
-    env | sort
+    echo "=== System Information ==="
+    uname -a
+    echo "=== Node/NPM Versions ==="
+    node --version
+    npm --version
+    echo "=== Directory Structure ==="
+    ls -la
     echo "=== GitHub Context ==="
     echo '${{ toJSON(github) }}'
 ```
 
 ### Check Intermediate Outputs
 
+Inspect artifacts at each stage to identify where issues occur:
+
 ```yaml
 - name: Debug artifacts
-  if: always()
+  if: always()  # Run even if previous steps fail
   run: |
-    echo "=== Artifacts directory ==="
-    find artifacts -type f -name "*.json" -exec echo {} \; -exec head -20 {} \;
-    echo "=== Playwright report ==="
-    ls -la playwright-report/ || echo "No report"
+    echo "=== Artifact Directory Structure ==="
+    find artifacts -type f -name "*.json" | while read file; do
+      echo "File: $file"
+      echo "Size: $(stat -f%z "$file" 2>/dev/null || stat -c%s "$file" 2>/dev/null) bytes"
+      echo "First 20 lines:"
+      head -20 "$file"
+      echo "---"
+    done
+    
+    echo "=== Playwright Report ==="
+    if [ -d "playwright-report" ]; then
+      ls -la playwright-report/
+    else
+      echo "No Playwright report found"
+    fi
 ```
 
 ### Manual Dashboard Generation
 
+Test dashboard generation locally to isolate issues:
+
 ```bash
-# Run locally for testing
+# Create mock artifacts for testing
 mkdir -p artifacts
-echo '{"total":5,"passed":4,"failed":1}' > artifacts/playwright-summary-pr.json
+echo '{"total":5,"passed":4,"failed":1,"skipped":0,"duration":12000,"pass_rate":80}' > artifacts/playwright-summary-pr.json
+echo '{"total":5,"passed":5,"failed":0,"skipped":0,"duration":11000,"pass_rate":100}' > artifacts/playwright-summary-main.json
+
+# Generate dashboard
 node scripts/generate-webpage.js
-open artifacts/web-report/index.html
+
+# View result
+open artifacts/web-report/index.html  # macOS
+xdg-open artifacts/web-report/index.html  # Linux
 ```
 
-## FAQ
+## Frequently Asked Questions
 
-### Q: Can I use this with Jest/Cypress/other frameworks?
+### Can I use this with Jest, Cypress, or other testing frameworks?
 
-**A:** Not directly, but you can:
-1. Generate compatible JSON output from your framework
-2. Use `dashboard-only` mode with custom artifacts
+While the action is optimized for Playwright, integration with other frameworks is possible through artifact transformation. Generate JSON output from your framework matching the expected schema, then use dashboard-only mode:
 
-### Q: How do I disable specific features?
+```yaml
+# Run your framework and transform output
+- run: |
+    npm run cypress:run
+    node scripts/transform-cypress-to-playwright.js
+    
+- uses: DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests@v1
+  with:
+    mode: 'dashboard-only'
+    custom-artifacts-path: 'transformed-results'
+```
 
-**A:** Use the enable flags:
+### How do I disable specific features?
+
+The action provides granular control through feature flags:
+
 ```yaml
 with:
   enable-lint: 'false'        # Skip ESLint/Prettier
-  enable-dashboard: 'false'   # Skip dashboard
+  enable-dashboard: 'false'   # Skip dashboard generation
   enable-pr-comments: 'false' # Skip PR comments
+  enable-github-pages: 'false' # Skip Pages deployment
 ```
 
-### Q: Can I customize the dashboard styling?
+### Can I customize the dashboard styling?
 
-**A:** Yes, fork the repo and modify `scripts/generate-webpage.js`
+Dashboard customization requires forking the repository and modifying the generation scripts. The primary customization point is `scripts/generate-webpage.js`, where you can adjust HTML structure, CSS styles, and JavaScript functionality.
 
-### Q: Why are my screenshots not showing?
+### Why are my screenshots not appearing in the dashboard?
 
-**A:** Check Playwright config:
+Screenshot capture must be enabled in your Playwright configuration:
+
 ```javascript
-use: {
-  screenshot: 'on',  // or 'only-on-failure'
+// playwright.config.js
+export default {
+  use: {
+    screenshot: 'only-on-failure',  // or 'on' for all tests
+    trace: 'on-first-retry',         // Traces for debugging
+    video: 'retain-on-failure'       // Optional video capture
+  }
 }
 ```
 
-### Q: How do I run this locally?
+### How do I run this action locally for testing?
 
-**A:** You can test components:
+While GitHub Actions cannot run locally, you can test individual components:
+
 ```bash
-# Test lint
+# Test linting
 node scripts/lint.js
 
-# Test flowchart
+# Run Playwright tests with JSON output
 npx playwright test --reporter=json
+
+# Generate flowchart from results
 node scripts/generate-flowchart.js
 
-# Test dashboard
+# Build dashboard
 node scripts/generate-webpage.js
+
+# View results
+open artifacts/web-report/index.html
 ```
 
-### Q: Is there a size limit for artifacts?
+### What are the artifact size limits?
 
-**A:** GitHub limits:
-- Individual files: 25MB
-- Total artifacts: 500MB per workflow run
-- Retention: 90 days maximum
+GitHub enforces the following limits:
 
-### Getting Help
+- Individual file size: 25MB maximum
+- Total artifacts per workflow run: 500MB
+- Maximum retention period: 90 days
+- Default retention: 30 days (configurable)
 
-1. **Check logs** - Enable debug mode first
-2. **Search issues** - Common problems often already solved
-3. **Minimal reproduction** - Create simple test case
-4. **Ask in Discussions** - Community help available
+### Is there a way to run tests in Docker?
 
-### Reporting Bugs
+While the action itself uses composite steps rather than Docker, you can run Playwright tests in Docker before invoking the action:
 
-Include:
-- Action version used
-- Relevant workflow YAML
-- Error messages/logs
-- Expected vs actual behavior
+```yaml
+- name: Run tests in Docker
+  run: |
+    docker run --rm -v $(pwd):/work mcr.microsoft.com/playwright:latest \
+      npx playwright test --reporter=json
+      
+- uses: DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests@v1
+  with:
+    mode: 'dashboard-only'
+```
+
+## Getting Help
+
+### Diagnostic Checklist
+
+Before seeking help, work through this diagnostic checklist:
+
+1. **Enable debug logging** and review the complete output
+2. **Check permissions** match the features you're using
+3. **Verify file paths** and patterns are correct
+4. **Test components individually** to isolate the issue
+5. **Review recent changes** that might have introduced the problem
+6. **Search existing issues** in the repository for similar problems
+
+### Creating Effective Bug Reports
+
+When reporting issues, include the following information:
+
+- **Action version** being used (e.g., `@v1`, `@main`, specific SHA)
+- **Complete workflow YAML** (sanitize sensitive information)
+- **Error messages and logs** with debug mode enabled
+- **Expected versus actual behavior** with specific examples
+- **Minimal reproduction case** if possible
+- **Environment details** (runner OS, Node.js version, etc.)
+
+### Support Channels
+
+1. **GitHub Issues** - For bug reports and feature requests
+2. **GitHub Discussions** - For questions and community support
+3. **Documentation** - Review guides and references
+4. **Examples** - Check the examples directory for working configurations
+
+### Common Support Resources
+
+- [[Action Repository](https://github.com/DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests)](https://github.com/DigitalProductInnovationAndDevelopment/Code-Reviews-of-GUI-Tests)
+- [[Playwright Documentation](https://playwright.dev/)](https://playwright.dev)
+- [[GitHub Actions Documentation](https://docs.github.com/actions)](https://docs.github.com/actions)
+- [[ESLint Documentation](https://eslint.org/)](https://eslint.org)
+- [[Prettier Documentation](https://prettier.io/)](https://prettier.io)
